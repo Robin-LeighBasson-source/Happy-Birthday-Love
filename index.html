@@ -39,7 +39,6 @@
       }
     };
 
-    // Define media load/fallback handlers in <head> so inline image onload/onerror never fire before definition
     window.EXPECTED_MEDIA = [
       'IMG_1950.png',
       'd6961e66a4c04c54aae336d3493abf51.MOV',
@@ -73,15 +72,21 @@
 
     window.markMediaLoaded = function (key, el) {
       window.loadedState[key] = true;
-      if (el) el.classList.remove('hidden');
+      if (el) {
+        el.classList.remove('hidden');
+        el.style.display = 'block';
+      }
       const fb = document.querySelector(`[data-fallback-for="${CSS.escape(key)}"]`);
       if (fb) fb.classList.add('hidden');
       window.checkAllLoaded();
     };
 
     window.markMediaMissing = function (key, el) {
+      if (window.loadedState[key] === true) return;
       window.loadedState[key] = false;
-      if (el) el.classList.add('hidden');
+      if (el) {
+        el.classList.add('hidden');
+      }
       const fb = document.querySelector(`[data-fallback-for="${CSS.escape(key)}"]`);
       if (fb) fb.classList.remove('hidden');
 
@@ -89,6 +94,15 @@
         const helper = document.getElementById('localPreviewHelper');
         if (helper) helper.classList.remove('hidden');
       }
+    };
+
+    window.retrySingleImage = function (key) {
+      const img = document.querySelector(`img[data-media-key="${CSS.escape(key)}"]`);
+      if (!img) return;
+      const baseSrc = img.getAttribute('data-base-src') || img.getAttribute('src').split('?')[0];
+      img.setAttribute('data-base-src', baseSrc);
+      img.classList.remove('hidden');
+      img.src = `${baseSrc}?v=${Date.now()}`;
     };
   </script>
 
@@ -106,7 +120,6 @@
       color: #FAF8F3;
     }
 
-    /* Ultra-subtle uncoated paper fiber texture (SVG noise, non-intrusive) */
     .paper-grain {
       position: fixed;
       inset: 0;
@@ -116,7 +129,6 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
-    /* Tactile photo print mount */
     .photo-print {
       background-color: #FAF8F3;
       padding: 10px 10px 14px 10px;
@@ -136,7 +148,6 @@
       box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.45);
     }
 
-    /* Gentle organic rotations on desktop (-1.1deg to 1.1deg) */
     @media (min-width: 768px) {
       .tilt-left { transform: rotate(-1.1deg); }
       .tilt-left:hover { transform: rotate(-0.3deg) translateY(-3px); }
@@ -146,7 +157,6 @@
       .tilt-subtle:hover { transform: rotate(0deg) translateY(-3px); }
     }
 
-    /* Quiet scroll fade */
     .fade-section {
       opacity: 0;
       transform: translateY(14px);
@@ -160,10 +170,8 @@
 </head>
 
 <body class="selection:bg-rose selection:text-cream">
-  <!-- Uncoated paper grain -->
   <div class="paper-grain" aria-hidden="true"></div>
 
-  <!-- Discreet dev-only local preview loader (auto-hides on github.io or once all media loads) -->
   <div id="localPreviewHelper" class="fixed bottom-3 right-4 z-50 hidden">
     <label class="font-mono text-[11px] text-charcoal/65 hover:text-ink underline underline-offset-4 cursor-pointer bg-paper/90 px-2.5 py-1 rounded border border-rule">
       <span id="localPreviewText">preview files locally</span>
@@ -171,9 +179,7 @@
     </label>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- 1. QUIET OPENING                                                      -->
-  <!-- ===================================================================== -->
+  <!-- 1. QUIET OPENING -->
   <header class="max-w-4xl mx-auto px-6 sm:px-10 pt-14 sm:pt-24 pb-16 sm:pb-24">
     <div class="flex items-baseline justify-between border-b border-rule pb-4 mb-16 sm:mb-24 text-xs text-charcoal/70">
       <span class="tracking-wide">for mimi</span>
@@ -190,10 +196,8 @@
     </div>
   </header>
 
-  <!-- ===================================================================== -->
-  <!-- 2. HOW IT STARTED (ASYMMETRIC TWO-COLUMN SPREAD)                      -->
-  <!-- ===================================================================== -->
   <main>
+    <!-- 2. HOW IT STARTED -->
     <section class="max-w-5xl mx-auto px-6 sm:px-10 pb-24 sm:pb-32">
       <div class="border-t border-rule pt-8 mb-12 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
         <h2 class="font-serif italic text-2xl sm:text-3xl text-ink">how it started</h2>
@@ -201,8 +205,7 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-10 items-start">
-        <!-- Left Column: Close Friends Story Screenshot + Natural Reply -->
-        <div class="fade-section md:col-span-5 md:pr-2">
+        <div class="fade-section in-view md:col-span-5 md:pr-2">
           <figure class="photo-print tilt-left rounded-sm max-w-[330px] mx-auto md:mx-0">
             <div class="relative bg-paper overflow-hidden rounded-[2px]">
               <img
@@ -213,13 +216,14 @@
                 onload="markMediaLoaded('IMG_1950.png', this)"
                 onerror="markMediaMissing('IMG_1950.png', this)"
               />
-              <!-- Clean paper fallback if unpushed -->
               <div data-fallback-for="IMG_1950.png" class="hidden aspect-[9/19] w-full p-6 flex flex-col justify-between bg-[#ECE8DF] text-charcoal/70 border border-rule">
                 <span class="font-mono text-[11px] text-charcoal/50">IMG_1950.png</span>
                 <p class="font-serif italic text-base text-ink leading-snug">
                   “I want this girl sooooooooooo bad flop is she basically stays on the other side of the world *exaggeration*”
                 </p>
-                <span class="font-mono text-[10px] text-charcoal/45">11:21 pm story</span>
+                <button type="button" onclick="retrySingleImage('IMG_1950.png')" class="font-mono text-[10px] text-rose underline text-left cursor-pointer">
+                  reload image
+                </button>
               </div>
             </div>
             <figcaption class="pt-3 px-1 flex items-center justify-between text-xs text-charcoal/65">
@@ -228,7 +232,6 @@
             </figcaption>
           </figure>
 
-          <!-- Simple Conversational DM Reply Note -->
           <div class="mt-7 max-w-[330px] mx-auto md:mx-0 pl-4 border-l border-sage/60">
             <p class="font-mono text-xs text-ink">
               reply: “you bi?”
@@ -237,931 +240,3 @@
               and somehow an <span class="italic">“*exaggeration*”</span> turned into us talking every single day and becoming completely inseparable.
             </p>
           </div>
-        </div>
-
-        <!-- Right Column (Staggered Lower): Early Video + First Photo Together -->
-        <div class="fade-section md:col-span-7 md:mt-16 space-y-16">
-          <!-- Early Video in Clean Vertical Phone Proportion (Natural Aspect Ratio) -->
-          <div class="max-w-[310px] mx-auto md:ml-12">
-            <figure class="photo-print tilt-right rounded-sm">
-              <div class="relative bg-[#EAE6DC] overflow-hidden rounded-[2px]">
-                <video
-                  id="earlyVideo"
-                  data-media-key="d6961e66a4c04c54aae336d3493abf51.MOV"
-                  controls
-                  playsinline
-                  preload="metadata"
-                  class="w-full h-auto block bg-charcoal/5"
-                >
-                  <source src="d6961e66a4c04c54aae336d3493abf51.MOV" type="video/mp4" />
-                  <source src="d6961e66a4c04c54aae336d3493abf51.MOV" type="video/quicktime" />
-                </video>
-
-                <div
-                  id="earlyVideoFallback"
-                  data-fallback-for="d6961e66a4c04c54aae336d3493abf51.MOV"
-                  class="hidden aspect-[9/16] w-full p-5 flex flex-col justify-between bg-[#ECE8DF] text-charcoal/70"
-                >
-                  <span class="font-mono text-[10px] break-all text-charcoal/50">d6961e66a4c04c54aae336d3493abf51.MOV</span>
-                  <p class="font-serif italic text-base text-ink">
-                    “miss ma’am… i think i’ve gotten so used to talking to you that i don’t know what to do.”
-                  </p>
-                  <span class="font-mono text-[10px] text-charcoal/45">0:17 clip</span>
-                </div>
-              </div>
-              <figcaption class="pt-3 px-1 font-serif italic text-sm text-charcoal/80">
-                from back when we first started talking
-              </figcaption>
-            </figure>
-          </div>
-
-          <!-- First Photo Together (Natural 4:3 Landscape, Uncropped) -->
-          <div class="max-w-md mx-auto md:ml-4">
-            <figure class="photo-print tilt-subtle rounded-sm">
-              <div class="relative bg-paper overflow-hidden rounded-[2px]">
-                <img
-                  data-media-key="IMG_6848.jpg"
-                  src="IMG_6848.jpg"
-                  alt="First photo together"
-                  class="zoomable-img w-full h-auto block cursor-zoom-in"
-                  onload="markMediaLoaded('IMG_6848.jpg', this)"
-                  onerror="markMediaMissing('IMG_6848.jpg', this)"
-                />
-                <div data-fallback-for="IMG_6848.jpg" class="hidden aspect-[4/3] w-full p-6 flex flex-col justify-between bg-[#ECE8DF] border border-rule">
-                  <span class="font-mono text-[11px] text-charcoal/50">IMG_6848.jpg</span>
-                  <span class="font-serif italic text-base text-ink">first photo together.</span>
-                </div>
-              </div>
-              <figcaption class="pt-3 px-1 flex items-baseline justify-between text-sm">
-                <span class="font-serif italic text-charcoal/85">first photo together.</span>
-                <span class="font-mono text-[11px] text-charcoal/45">finally not a screen</span>
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- 3. LATE-NIGHT FACETIME & SCREEN-SHARE RITUALS ("Its your bedtime")  -->
-    <!-- =================================================================== -->
-    <section class="bg-night text-nightText py-24 sm:py-32 border-y border-nightRule">
-      <div class="max-w-5xl mx-auto px-6 sm:px-10">
-        <div class="border-b border-nightRule pb-6 mb-14 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-          <h2 class="font-serif italic text-2xl sm:text-3xl text-nightText">
-            “Its your bedtime”
-          </h2>
-          <span class="font-mono text-xs text-nightMuted">calls until 6:00 am • moon &gt; sun</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-10 items-center">
-          <!-- Left Column: Late-Night Call Rituals & Screen-Share Notes -->
-          <div class="fade-section md:col-span-7 space-y-8">
-            <div class="space-y-4">
-              <p class="font-serif text-xl sm:text-2xl font-light text-nightText leading-relaxed">
-                you always loved telling me <span class="italic text-[#D8A39D]">“Its your bedtime”</span> because i slept earlier than you—and then somehow we’d still end up on call until 6am, forgetting time existed and just yapping for hours.
-              </p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-nightRule">
-              <!-- Screen-share ritual -->
-              <div class="space-y-2">
-                <span class="font-mono text-[11px] uppercase tracking-wider text-nightMuted">01 / screen share</span>
-                <p class="text-sm text-nightText/85 leading-relaxed">
-                  sharing screens on facetime and handing over remote control so the other person could dig through our camera rolls, pasts, and whole lives together. that’s really how we learned each other.
-                </p>
-              </div>
-
-              <!-- Falling asleep on call -->
-              <div class="space-y-2">
-                <span class="font-mono text-[11px] uppercase tracking-wider text-nightMuted">02 / caught sleeping</span>
-                <p class="text-sm text-nightText/85 leading-relaxed">
-                  the first time i actually fell asleep on call, you watched me sleeping, took a screenshot, and told me i looked cute—even though i definitely did not.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Column: Cozy Blanket / Bedtime Print (IMG_6878.jpg) -->
-          <div class="fade-section md:col-span-5">
-            <figure class="photo-print-dark tilt-right rounded-sm max-w-[330px] mx-auto">
-              <div class="relative bg-night overflow-hidden rounded-[2px]">
-                <img
-                  data-media-key="IMG_6878.jpg"
-                  src="IMG_6878.jpg"
-                  alt="Cozy pink blanket at bedtime"
-                  class="zoomable-img w-full h-auto block cursor-zoom-in"
-                  onload="markMediaLoaded('IMG_6878.jpg', this)"
-                  onerror="markMediaMissing('IMG_6878.jpg', this)"
-                />
-                <div data-fallback-for="IMG_6878.jpg" class="hidden aspect-[3/4] w-full p-6 flex flex-col justify-between bg-[#222922] text-nightMuted border border-nightRule">
-                  <span class="font-mono text-[11px]">IMG_6878.jpg</span>
-                  <p class="font-serif italic text-base text-nightText">
-                    “Its your bedtime”
-                  </p>
-                  <span class="font-mono text-[10px]">still on call at 6am</span>
-                </div>
-              </div>
-              <figcaption class="pt-3 px-1 flex items-center justify-between text-xs text-nightMuted">
-                <span class="font-serif italic text-nightText/90">“Its your bedtime”</span>
-                <span class="font-mono text-[11px]">facetime audio &amp; video</span>
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- 4. HER PERSONAL FACETIME PAPARAZZI (CONTACT SHEET / CAMERA ROLL)    -->
-    <!-- =================================================================== -->
-    <section class="max-w-5xl mx-auto px-6 sm:px-10 pt-24 sm:pt-32 pb-12 sm:pb-16">
-      <div class="border-t border-rule pt-8 mb-10 flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
-        <div>
-          <h2 class="font-serif italic text-2xl sm:text-3xl text-ink">
-            your personal facetime paparazzi
-          </h2>
-          <p class="mt-2 text-sm sm:text-base text-charcoal/80 max-w-2xl leading-relaxed">
-            one of my favourite things to do—that annoyed you every single time—was taking facetime photos whenever you showed your face or weren’t even paying attention and just looked effortlessly beautiful.
-          </p>
-        </div>
-
-        <!-- Playful Contact-Sheet Archive Counter -->
-        <div class="shrink-0 self-start sm:self-auto bg-cream border border-rule px-3.5 py-2 rounded-sm">
-          <div class="font-mono text-[10px] uppercase tracking-wider text-sage">unauthorized roll</div>
-          <div class="mt-0.5 flex items-baseline gap-2">
-            <span class="font-mono text-xs text-ink">3 prints pulled</span>
-            <span class="font-mono text-[10px] text-rose">• 0 regrets</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Contact-Sheet Metadata Strip -->
-      <div class="mb-8 py-2 px-3 bg-cream/80 border-y border-rule flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-charcoal/60">
-        <span>SHEET 04 // FACETIME LIVE PHOTOS</span>
-        <span>STATUS: SHE GOT ANNOYED EVERY TIME</span>
-        <span class="hidden sm:inline">CLICK ANY PRINT TO ENLARGE</span>
-      </div>
-
-      <!-- 3-Print Uncropped Staggered Camera-Roll Spread -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8 items-start">
-        <!-- Frame 01: lp_image (1).jpeg — Favourite Screenshot (Teal Headscarf) -->
-        <div class="fade-section md:col-span-4">
-          <figure class="photo-print tilt-left rounded-sm max-w-[320px] mx-auto">
-            <div class="pb-2 px-0.5 flex items-center justify-between font-mono text-[10px] text-charcoal/50">
-              <span>FRAME 01A</span>
-              <span class="text-rose">★ personal favourite</span>
-            </div>
-            <div class="relative bg-paper overflow-hidden rounded-[2px]">
-              <img
-                data-media-key="lp_image (1).jpeg"
-                src="lp_image (1).jpeg"
-                alt="Favourite FaceTime screenshot of Mimi smiling in teal headscarf"
-                class="zoomable-img w-full h-auto block cursor-zoom-in"
-                onload="markMediaLoaded('lp_image (1).jpeg', this)"
-                onerror="markMediaMissing('lp_image (1).jpeg', this)"
-              />
-              <div data-fallback-for="lp_image (1).jpeg" class="hidden aspect-[9/19] w-full p-6 flex flex-col justify-between bg-[#ECE8DF] text-charcoal/70 border border-rule">
-                <span class="font-mono text-[11px] text-charcoal/50">lp_image (1).jpeg</span>
-                <p class="font-serif italic text-base text-ink">
-                  my favourite screenshot of you.
-                </p>
-                <span class="font-mono text-[10px] text-rose">facetime live photo</span>
-              </div>
-            </div>
-            <figcaption class="pt-3 px-1 space-y-1">
-              <p class="font-serif italic text-sm text-ink">
-                my favourite screenshot of you.
-              </p>
-              <p class="font-mono text-[10px] text-charcoal/55">
-                caught mid-smile before you could complain
-              </p>
-            </figcaption>
-          </figure>
-        </div>
-
-        <!-- Frame 02: lp_image.jpeg — Adidas Beanie Smile (Staggered Lower) -->
-        <div class="fade-section md:col-span-4 md:mt-10">
-          <figure class="photo-print tilt-right rounded-sm max-w-[320px] mx-auto">
-            <div class="pb-2 px-0.5 flex items-center justify-between font-mono text-[10px] text-charcoal/50">
-              <span>FRAME 02A</span>
-              <span>LIVE PHOTO</span>
-            </div>
-            <div class="relative bg-paper overflow-hidden rounded-[2px]">
-              <img
-                data-media-key="lp_image.jpeg"
-                src="lp_image.jpeg"
-                alt="FaceTime screenshot of Mimi smiling in black beanie"
-                class="zoomable-img w-full h-auto block cursor-zoom-in"
-                onload="markMediaLoaded('lp_image.jpeg', this)"
-                onerror="markMediaMissing('lp_image.jpeg', this)"
-              />
-              <div data-fallback-for="lp_image.jpeg" class="hidden aspect-[9/19] w-full p-6 flex flex-col justify-between bg-[#ECE8DF] text-charcoal/70 border border-rule">
-                <span class="font-mono text-[11px] text-charcoal/50">lp_image.jpeg</span>
-                <p class="font-serif italic text-base text-ink">
-                  not even trying and still looking like this.
-                </p>
-                <span class="font-mono text-[10px] text-charcoal/45">screenshot notification sent</span>
-              </div>
-            </div>
-            <figcaption class="pt-3 px-1 space-y-1">
-              <p class="font-serif italic text-sm text-ink">
-                not even trying and still that pretty.
-              </p>
-              <p class="font-mono text-[10px] text-charcoal/55">
-                worth the eye-roll right after
-              </p>
-            </figcaption>
-          </figure>
-        </div>
-
-        <!-- Frame 03: lp_image (2).jpeg — Olive Green Headwrap Outdoors -->
-        <div class="fade-section md:col-span-4 md:mt-4">
-          <figure class="photo-print tilt-subtle rounded-sm max-w-[320px] mx-auto">
-            <div class="pb-2 px-0.5 flex items-center justify-between font-mono text-[10px] text-charcoal/50">
-              <span>FRAME 03A</span>
-              <span class="text-sage">IN HER COLOUR</span>
-            </div>
-            <div class="relative bg-paper overflow-hidden rounded-[2px]">
-              <img
-                data-media-key="lp_image (2).jpeg"
-                src="lp_image (2).jpeg"
-                alt="Mimi smiling outdoors in olive green headwrap"
-                class="zoomable-img w-full h-auto block cursor-zoom-in"
-                onload="markMediaLoaded('lp_image (2).jpeg', this)"
-                onerror="markMediaMissing('lp_image (2).jpeg', this)"
-              />
-              <div data-fallback-for="lp_image (2).jpeg" class="hidden aspect-[9/19] w-full p-6 flex flex-col justify-between bg-[#ECE8DF] text-charcoal/70 border border-rule">
-                <span class="font-mono text-[11px] text-charcoal/50">lp_image (2).jpeg</span>
-                <p class="font-serif italic text-base text-ink">
-                  effortlessly beautiful, every single time.
-                </p>
-                <span class="font-mono text-[10px] text-sage">green &amp; neutrals</span>
-              </div>
-            </div>
-            <figcaption class="pt-3 px-1 space-y-1">
-              <p class="font-serif italic text-sm text-ink">
-                effortlessly beautiful, every single time.
-              </p>
-              <p class="font-mono text-[10px] text-charcoal/55">
-                the smile that gets me every time
-              </p>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <!-- Interactive Next-Frame Shuffle / Lightbox Trigger Bar -->
-      <div class="mt-10 flex items-center justify-between border-b border-rule pb-5 text-xs text-charcoal/65">
-        <span class="font-serif italic">“stop taking screenshots of me” — you, every time.</span>
-        <button
-          id="openPaparazziReelBtn"
-          type="button"
-          class="font-mono text-[11px] text-ink hover:text-rose underline underline-offset-4 cursor-pointer"
-        >
-          flip through prints →
-        </button>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- 5. SONGS THAT MAKE ME THINK OF YOU + LITTLE TRUTHS                  -->
-    <!-- =================================================================== -->
-    <section class="max-w-5xl mx-auto px-6 sm:px-10 py-20 sm:py-28">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start border-t border-rule pt-10">
-        <!-- Left Column: Vinyl / Cassette Liner-Notes Tracklist -->
-        <div class="fade-section lg:col-span-5 space-y-6">
-          <div>
-            <h2 class="font-serif italic text-2xl sm:text-3xl text-ink">
-              songs that make me think of you
-            </h2>
-            <p class="mt-2 text-sm text-charcoal/70 leading-relaxed">
-              three tracks that are permanently tied to you in my head.
-            </p>
-          </div>
-
-          <!-- Understated Liner-Notes Tracklist Card -->
-          <div class="bg-cream border border-rule p-5 sm:p-6 rounded-sm">
-            <div class="flex items-baseline justify-between border-b border-rule pb-2.5 mb-1">
-              <span class="font-mono text-[11px] uppercase tracking-wider text-ink">liner notes</span>
-              <span class="font-mono text-[10px] text-sage">30s preview</span>
-            </div>
-
-            <ol class="divide-y divide-rule">
-              <!-- Track 01: Masterpiece - SAULT -->
-              <li class="track-row relative py-4" data-track-index="0" data-query="SAULT Masterpiece" data-artist="sault" data-title="masterpiece">
-                <div class="flex items-start justify-between gap-3">
-                  <div>
-                    <p class="text-sm text-ink">
-                      <span class="font-mono text-[11px] text-sage mr-1.5">01.</span>
-                      <span class="font-medium">Masterpiece</span>
-                      <span class="text-charcoal/65"> / SAULT</span>
-                    </p>
-                    <p class="mt-1 font-serif italic text-sm text-charcoal/80 leading-snug">
-                      the first story i made of you was with that song
-                    </p>
-                  </div>
-                </div>
-                <div class="mt-3 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      data-play-btn="0"
-                      class="font-mono text-[11px] text-ink hover:text-rose border border-rule bg-paper/70 hover:border-rose/50 px-2.5 py-1 rounded-[2px] transition-colors cursor-pointer"
-                    >
-                      play preview
-                    </button>
-                    <span data-time-label="0" class="font-mono text-[10px] text-charcoal/50 hidden">0:00 / 0:30</span>
-                  </div>
-                  <a
-                    href="https://open.spotify.com/search/SAULT%20Masterpiece"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="font-mono text-[10px] text-sage hover:text-ink underline underline-offset-4"
-                  >
-                    open on spotify ↗
-                  </a>
-                </div>
-                <!-- Subtle 1px bottom progress hairline -->
-                <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-transparent overflow-hidden">
-                  <div data-progress-bar="0" class="h-full bg-rose transition-all duration-150" style="width: 0%;"></div>
-                </div>
-              </li>
-
-              <!-- Track 02: Heaven Can Wait - Michael Jackson -->
-              <li class="track-row relative py-4" data-track-index="1" data-query="Michael Jackson Heaven Can Wait" data-artist="michael jackson" data-title="heaven can wait">
-                <div class="flex items-start justify-between gap-3">
-                  <div>
-                    <p class="text-sm text-ink">
-                      <span class="font-mono text-[11px] text-sage mr-1.5">02.</span>
-                      <span class="font-medium">Heaven Can Wait</span>
-                      <span class="text-charcoal/65"> / Michael Jackson</span>
-                    </p>
-                    <p class="mt-1 font-serif italic text-sm text-charcoal/80 leading-snug">
-                      the song i relate you to
-                    </p>
-                  </div>
-                </div>
-                <div class="mt-3 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      data-play-btn="1"
-                      class="font-mono text-[11px] text-ink hover:text-rose border border-rule bg-paper/70 hover:border-rose/50 px-2.5 py-1 rounded-[2px] transition-colors cursor-pointer"
-                    >
-                      play preview
-                    </button>
-                    <span data-time-label="1" class="font-mono text-[10px] text-charcoal/50 hidden">0:00 / 0:30</span>
-                  </div>
-                  <a
-                    href="https://open.spotify.com/search/Michael%20Jackson%20Heaven%20Can%20Wait"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="font-mono text-[10px] text-sage hover:text-ink underline underline-offset-4"
-                  >
-                    open on spotify ↗
-                  </a>
-                </div>
-                <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-transparent overflow-hidden">
-                  <div data-progress-bar="1" class="h-full bg-rose transition-all duration-150" style="width: 0%;"></div>
-                </div>
-              </li>
-
-              <!-- Track 03: I Want You Around - Snoh Aalegra -->
-              <li class="track-row relative pt-4 pb-2" data-track-index="2" data-query="Snoh Aalegra I Want You Around" data-artist="snoh aalegra" data-title="i want you around">
-                <div class="flex items-start justify-between gap-3">
-                  <div>
-                    <p class="text-sm text-ink">
-                      <span class="font-mono text-[11px] text-sage mr-1.5">03.</span>
-                      <span class="font-medium">I Want You Around</span>
-                      <span class="text-charcoal/65"> / Snoh Aalegra</span>
-                    </p>
-                    <p class="mt-1 font-serif italic text-sm text-charcoal/80 leading-snug">
-                      the song that makes me think of you
-                    </p>
-                  </div>
-                </div>
-                <div class="mt-3 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      data-play-btn="2"
-                      class="font-mono text-[11px] text-ink hover:text-rose border border-rule bg-paper/70 hover:border-rose/50 px-2.5 py-1 rounded-[2px] transition-colors cursor-pointer"
-                    >
-                      play preview
-                    </button>
-                    <span data-time-label="2" class="font-mono text-[10px] text-charcoal/50 hidden">0:00 / 0:30</span>
-                  </div>
-                  <a
-                    href="https://open.spotify.com/search/Snoh%20Aalegra%20I%20Want%20You%20Around"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="font-mono text-[10px] text-sage hover:text-ink underline underline-offset-4"
-                  >
-                    open on spotify ↗
-                  </a>
-                </div>
-                <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-transparent overflow-hidden">
-                  <div data-progress-bar="2" class="h-full bg-rose transition-all duration-150" style="width: 0%;"></div>
-                </div>
-              </li>
-            </ol>
-          </div>
-        </div>
-
-        <!-- Right Column: Personal Field Notes ("things i noticed / little truths") -->
-        <div class="fade-section lg:col-span-7">
-          <div class="mb-6">
-            <h2 class="font-serif italic text-2xl sm:text-3xl text-ink">
-              things i noticed / little truths
-            </h2>
-            <p class="mt-1.5 text-sm text-charcoal/70">
-              the small specifics i’ll always remember about you.
-            </p>
-          </div>
-
-          <dl class="divide-y divide-rule border-t border-b border-rule text-sm sm:text-base">
-            <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
-              <dt class="sm:col-span-4 font-mono text-xs text-sage pt-1">energy</dt>
-              <dd class="sm:col-span-8 text-charcoal leading-relaxed">
-                nonchalant on the surface, secretly chalant. funny, has her weirdo side that i love, back tattoo and piercings, and always looks good in green and neutrals.
-              </dd>
-            </div>
-
-            <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
-              <dt class="sm:col-span-4 font-mono text-xs text-rose pt-1">flowers</dt>
-              <dd class="sm:col-span-8 text-charcoal leading-relaxed">
-                dying roses, and a pretty bouquet.
-              </dd>
-            </div>
-
-            <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
-              <dt class="sm:col-span-4 font-mono text-xs text-sage pt-1">watching</dt>
-              <dd class="sm:col-span-8 text-charcoal leading-relaxed">
-                loved searching for horror movies to watch together and showing you the things i enjoyed watching and for you to hopefully like them so me truly watching nervously because i wouldnt know if you would actually like it
-              </dd>
-            </div>
-
-            <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
-              <dt class="sm:col-span-4 font-mono text-xs text-sage pt-1">pace</dt>
-              <dd class="sm:col-span-8 text-charcoal leading-relaxed">
-                thrill seeker that wont admit truly loves going out when you keep saying you are a homebody but i swear i rarely see you home — plus active dates whenever you get the chance.
-              </dd>
-            </div>
-
-            <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
-              <dt class="sm:col-span-4 font-mono text-xs text-sage pt-1">comfort order (malva pudding)</dt>
-              <dd class="sm:col-span-8 text-charcoal leading-relaxed">
-                loved being able to buy you food especially your comfort food because you would look at peace when eating and weirdly said thank you all the time when i wouldve done anything for you in a heart beat
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- 6. CLOSING BIRTHDAY LETTER ON CREAM PAPER                           -->
-    <!-- =================================================================== -->
-    <section class="max-w-3xl mx-auto px-6 sm:px-10 pt-8 pb-28 sm:pb-36">
-      <div class="fade-section bg-cream border border-rule px-7 py-10 sm:px-14 sm:py-14 rounded-sm shadow-sm">
-        <div class="flex items-center justify-between border-b border-rule pb-4 mb-8 text-xs text-charcoal/55">
-          <span class="font-mono">for mimi</span>
-          <span class="font-serif italic text-rose">with a bouquet of dying roses</span>
-        </div>
-
-        <!-- Verbatim Birthday Letter -->
-        <div class="space-y-5 font-serif text-lg sm:text-xl text-charcoal font-light leading-relaxed">
-          <p>
-            i truly hope you have an amazing day.
-          </p>
-
-          <p>
-            i hope this day brings only joy and love.
-          </p>
-
-          <p>
-            you deserve everything and more.
-          </p>
-
-          <p>
-            today should be a day of happiness as you bring those around you including myself on happiness.
-          </p>
-
-          <p>
-            you are someone that makes a day joyous even when things are tough, you are unaware how much true happiness you brought me.
-          </p>
-
-          <p>
-            i know life can be shit, but i only see good things in your future. it may be hard to get up somedays but you truly are made to do brilliant things in this world.
-          </p>
-
-          <p>
-            may God bless you with a long and prosperous future.
-          </p>
-
-          <p>
-            ive only ever wanted the best for you.
-          </p>
-        </div>
-
-        <!-- Sign-off -->
-        <div class="mt-10 pt-5 border-t border-rule flex items-baseline justify-between text-xs text-charcoal/65">
-          <span class="font-serif italic text-base text-ink">happy birthday, my love.</span>
-          <span class="font-mono text-[11px]">moon &gt; sun</span>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ===================================================================== -->
-  <!-- FULL-SIZE PHOTO PRINT VIEWER (LIGHTBOX)                               -->
-  <!-- ===================================================================== -->
-  <div
-    id="printViewer"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-[#171D17]/90 p-5 sm:p-10"
-    role="dialog"
-    aria-modal="true"
-  >
-    <button
-      id="closeViewerBtn"
-      type="button"
-      class="absolute top-5 right-6 font-mono text-xs text-nightText/80 hover:text-white px-3 py-1.5 border border-nightRule bg-night/80 rounded-sm cursor-pointer"
-    >
-      close [esc]
-    </button>
-
-    <figure class="max-w-2xl w-full flex flex-col items-center">
-      <img
-        id="viewerImg"
-        src=""
-        alt=""
-        class="max-h-[78vh] w-auto object-contain bg-cream p-2 border border-rule shadow-2xl"
-      />
-      <figcaption id="viewerCaption" class="mt-3 font-serif italic text-sm text-nightText/85 text-center"></figcaption>
-      <div id="viewerControls" class="mt-3 hidden items-center gap-4 font-mono text-xs text-nightText/75">
-        <button id="prevPrintBtn" type="button" class="hover:text-white px-2 py-1 border border-nightRule rounded-sm cursor-pointer">← prev</button>
-        <span id="viewerCounter" class="text-[11px] text-nightMuted">1 / 3</span>
-        <button id="nextPrintBtn" type="button" class="hover:text-white px-2 py-1 border border-nightRule rounded-sm cursor-pointer">next →</button>
-      </div>
-    </figure>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MINIMAL VANILLA JS (LIGHTBOX, FADE-IN, & DEV LOCAL PREVIEW HELPER)    -->
-  <!-- ===================================================================== -->
-  <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      // Smooth scroll fade-in observer for sections
-      const fadeEls = document.querySelectorAll('.fade-section');
-      if ('IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('in-view');
-                observer.unobserve(entry.target);
-              }
-            });
-          },
-          { threshold: 0.08 }
-        );
-        fadeEls.forEach((el) => observer.observe(el));
-      } else {
-        fadeEls.forEach((el) => el.classList.add('in-view'));
-      }
-
-      // Check video status
-      const vid = document.getElementById('earlyVideo');
-      const vidFb = document.getElementById('earlyVideoFallback');
-      const vidKey = 'd6961e66a4c04c54aae336d3493abf51.MOV';
-
-      if (vid) {
-        vid.addEventListener('loadedmetadata', () => {
-          window.loadedState[vidKey] = true;
-          vid.classList.remove('hidden');
-          if (vidFb) vidFb.classList.add('hidden');
-          window.checkAllLoaded();
-        });
-
-        const sources = vid.querySelectorAll('source');
-        if (sources.length) {
-          sources[sources.length - 1].addEventListener('error', () => {
-            if (!vid.dataset.localBlob) {
-              window.loadedState[vidKey] = false;
-              vid.classList.add('hidden');
-              if (vidFb) vidFb.classList.remove('hidden');
-              if (!window.isGitHubPages) {
-                document.getElementById('localPreviewHelper')?.classList.remove('hidden');
-              }
-            }
-          });
-        }
-      }
-
-      // Verify images that finished loading before DOMContentLoaded
-      document.querySelectorAll('img[data-media-key]').forEach((img) => {
-        const key = img.getAttribute('data-media-key');
-        if (img.complete) {
-          if (img.naturalWidth > 0) {
-            window.markMediaLoaded(key, img);
-          } else {
-            window.markMediaMissing(key, img);
-          }
-        }
-      });
-
-      // Local File Picker for instant preview before pushing to GitHub
-      const fileInput = document.getElementById('localFilesInput');
-      if (fileInput) {
-        fileInput.addEventListener('change', (e) => {
-          const files = Array.from(e.target.files || []);
-          if (!files.length) return;
-
-          let matched = 0;
-          files.forEach((file) => {
-            const fname = window.cleanName(file.name);
-            let targetKey = window.EXPECTED_MEDIA.find((k) => window.cleanName(k) === fname);
-
-            // Fallback match for any .mov video selected
-            if (!targetKey && (fname.endsWith('.mov') || file.type.startsWith('video/'))) {
-              targetKey = vidKey;
-            }
-
-            if (!targetKey) return;
-            const blobUrl = URL.createObjectURL(file);
-
-            if (targetKey === vidKey && vid) {
-              vid.dataset.localBlob = 'true';
-              vid.src = blobUrl;
-              vid.classList.remove('hidden');
-              vid.load();
-              if (vidFb) vidFb.classList.add('hidden');
-              window.loadedState[vidKey] = true;
-              matched++;
-            } else {
-              const img = document.querySelector(`img[data-media-key="${CSS.escape(targetKey)}"]`);
-              if (img) {
-                img.src = blobUrl;
-                window.markMediaLoaded(targetKey, img);
-                matched++;
-              }
-            }
-          });
-
-          const label = document.getElementById('localPreviewText');
-          if (label && matched > 0) {
-            label.textContent = `loaded ${matched} file${matched === 1 ? '' : 's'}`;
-          }
-          window.checkAllLoaded();
-        });
-      }
-
-      // Full-size print viewer (lightbox) + Paparazzi contact-sheet flipper
-      const viewer = document.getElementById('printViewer');
-      const viewerImg = document.getElementById('viewerImg');
-      const viewerCaption = document.getElementById('viewerCaption');
-      const viewerControls = document.getElementById('viewerControls');
-      const viewerCounter = document.getElementById('viewerCounter');
-
-      const paparazziKeys = ['lp_image (1).jpeg', 'lp_image.jpeg', 'lp_image (2).jpeg'];
-      let currentReelIndex = -1;
-
-      function openPrintInViewer(img, reelIdx = -1) {
-        if (!img || img.classList.contains('hidden')) return;
-        viewerImg.src = img.src;
-        const fig = img.closest('figure');
-        const cap = fig ? fig.querySelector('figcaption') : null;
-        viewerCaption.textContent = cap ? cap.innerText.split('\n')[0] : '';
-        currentReelIndex = reelIdx;
-
-        if (reelIdx >= 0 && viewerControls && viewerCounter) {
-          viewerControls.classList.remove('hidden');
-          viewerControls.classList.add('flex');
-          viewerCounter.textContent = `frame ${reelIdx + 1} / ${paparazziKeys.length}`;
-        } else if (viewerControls) {
-          viewerControls.classList.add('hidden');
-          viewerControls.classList.remove('flex');
-        }
-
-        viewer.classList.remove('hidden');
-        viewer.classList.add('flex');
-      }
-
-      document.querySelectorAll('.zoomable-img').forEach((img) => {
-        img.addEventListener('click', () => {
-          const key = img.getAttribute('data-media-key');
-          const pIdx = paparazziKeys.indexOf(key);
-          openPrintInViewer(img, pIdx);
-        });
-      });
-
-      function stepPaparazziReel(delta) {
-        const available = paparazziKeys
-          .map((k, idx) => ({ img: document.querySelector(`img[data-media-key="${CSS.escape(k)}"]`), idx }))
-          .filter((item) => item.img && !item.img.classList.contains('hidden'));
-        if (!available.length) return;
-
-        const curPos = available.findIndex((item) => item.idx === currentReelIndex);
-        const nextPos = curPos === -1 ? 0 : (curPos + delta + available.length) % available.length;
-        openPrintInViewer(available[nextPos].img, available[nextPos].idx);
-      }
-
-      document.getElementById('openPaparazziReelBtn')?.addEventListener('click', () => {
-        stepPaparazziReel(0);
-      });
-      document.getElementById('prevPrintBtn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        stepPaparazziReel(-1);
-      });
-      document.getElementById('nextPrintBtn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        stepPaparazziReel(1);
-      });
-
-      function closeViewer() {
-        viewer.classList.add('hidden');
-        viewer.classList.remove('flex');
-        currentReelIndex = -1;
-      }
-
-      document.getElementById('closeViewerBtn')?.addEventListener('click', closeViewer);
-      viewer?.addEventListener('click', (e) => {
-        if (e.target === viewer) closeViewer();
-      });
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeViewer();
-        if (currentReelIndex >= 0 && e.key === 'ArrowRight') stepPaparazziReel(1);
-        if (currentReelIndex >= 0 && e.key === 'ArrowLeft') stepPaparazziReel(-1);
-      });
-
-      // =====================================================================
-      // REAL 30-SECOND TRACK PREVIEWS VIA ITUNES JSONP (NO CORS ISSUES)
-      // =====================================================================
-      const previewCache = {};
-      const sharedAudio = new Audio();
-      sharedAudio.preload = 'none';
-      let activeTrackIdx = null;
-      let jsonpCounter = 0;
-
-      function formatSeconds(sec) {
-        const s = Math.max(0, Math.floor(sec || 0));
-        const mins = Math.floor(s / 60);
-        const rem = s % 60;
-        return `${mins}:${rem < 10 ? '0' : ''}${rem}`;
-      }
-
-      function fetchItunesPreviewJsonp(query, expectedArtist, expectedTitle) {
-        return new Promise((resolve, reject) => {
-          const cbName = `__itunesCb_${Date.now()}_${++jsonpCounter}`;
-          const script = document.createElement('script');
-          const timeout = setTimeout(() => {
-            cleanup();
-            reject(new Error('timeout'));
-          }, 8000);
-
-          function cleanup() {
-            clearTimeout(timeout);
-            delete window[cbName];
-            if (script.parentNode) script.parentNode.removeChild(script);
-          }
-
-          window[cbName] = (data) => {
-            cleanup();
-            const results = (data && Array.isArray(data.results)) ? data.results : [];
-            const withPreview = results.filter((r) => r && r.previewUrl);
-            if (!withPreview.length) {
-              resolve(null);
-              return;
-            }
-            // Prefer exact artist + title match first
-            const exact = withPreview.find((r) => {
-              const a = (r.artistName || '').toLowerCase();
-              const t = (r.trackName || '').toLowerCase();
-              return a.includes(expectedArtist) && t.includes(expectedTitle);
-            });
-            const artistMatch = withPreview.find((r) =>
-              (r.artistName || '').toLowerCase().includes(expectedArtist)
-            );
-            const chosen = exact || artistMatch || withPreview[0];
-            resolve(chosen.previewUrl);
-          };
-
-          script.onerror = () => {
-            cleanup();
-            reject(new Error('jsonp error'));
-          };
-
-          script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=8&callback=${cbName}`;
-          document.head.appendChild(script);
-        });
-      }
-
-      function resetTrackRowUI(idx) {
-        if (idx === null || idx === undefined) return;
-        const btn = document.querySelector(`[data-play-btn="${idx}"]`);
-        const bar = document.querySelector(`[data-progress-bar="${idx}"]`);
-        const timeEl = document.querySelector(`[data-time-label="${idx}"]`);
-        if (btn && btn.dataset.unavailable !== 'true') {
-          btn.textContent = 'play preview';
-        }
-        if (bar) bar.style.width = '0%';
-        if (timeEl) {
-          timeEl.textContent = '0:00 / 0:30';
-          timeEl.classList.add('hidden');
-        }
-      }
-
-      sharedAudio.addEventListener('timeupdate', () => {
-        if (activeTrackIdx === null) return;
-        const dur = sharedAudio.duration || 30;
-        const cur = sharedAudio.currentTime || 0;
-        const pct = Math.min(100, (cur / dur) * 100);
-
-        const bar = document.querySelector(`[data-progress-bar="${activeTrackIdx}"]`);
-        const timeEl = document.querySelector(`[data-time-label="${activeTrackIdx}"]`);
-        if (bar) bar.style.width = `${pct}%`;
-        if (timeEl) {
-          timeEl.classList.remove('hidden');
-          timeEl.textContent = `${formatSeconds(cur)} / ${formatSeconds(dur)}`;
-        }
-      });
-
-      sharedAudio.addEventListener('ended', () => {
-        const prev = activeTrackIdx;
-        activeTrackIdx = null;
-        resetTrackRowUI(prev);
-      });
-
-      document.querySelectorAll('.track-row').forEach((row) => {
-        const idx = Number(row.getAttribute('data-track-index'));
-        const query = row.getAttribute('data-query');
-        const expectedArtist = row.getAttribute('data-artist') || '';
-        const expectedTitle = row.getAttribute('data-title') || '';
-        const btn = row.querySelector(`[data-play-btn="${idx}"]`);
-        const timeEl = row.querySelector(`[data-time-label="${idx}"]`);
-
-        if (!btn) return;
-
-        btn.addEventListener('click', async () => {
-          // Toggle pause/resume if clicking the currently active track
-          if (activeTrackIdx === idx) {
-            if (!sharedAudio.paused) {
-              sharedAudio.pause();
-              btn.textContent = 'play preview';
-            } else {
-              try {
-                await sharedAudio.play();
-                btn.textContent = 'pause';
-              } catch (_) {
-                btn.textContent = 'play preview';
-              }
-            }
-            return;
-          }
-
-          // Stop any previously active track
-          if (activeTrackIdx !== null) {
-            sharedAudio.pause();
-            resetTrackRowUI(activeTrackIdx);
-          }
-
-          activeTrackIdx = idx;
-          btn.textContent = 'loading...';
-
-          try {
-            if (!previewCache[idx]) {
-              previewCache[idx] = await fetchItunesPreviewJsonp(query, expectedArtist, expectedTitle);
-            }
-
-            // Guard against user clicking another track while JSONP was loading
-            if (activeTrackIdx !== idx) return;
-
-            const streamUrl = previewCache[idx];
-            if (!streamUrl) {
-              btn.textContent = 'use spotify ↗';
-              btn.dataset.unavailable = 'true';
-              activeTrackIdx = null;
-              return;
-            }
-
-            sharedAudio.src = streamUrl;
-            sharedAudio.currentTime = 0;
-            await sharedAudio.play();
-            btn.textContent = 'pause';
-            if (timeEl) {
-              timeEl.classList.remove('hidden');
-              timeEl.textContent = '0:00 / 0:30';
-            }
-          } catch (_) {
-            if (activeTrackIdx === idx) {
-              btn.textContent = 'use spotify ↗';
-              activeTrackIdx = null;
-            }
-          }
-        });
-      });
-    });
-  </script>
-</body>
-</html>
